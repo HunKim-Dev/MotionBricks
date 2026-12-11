@@ -29,15 +29,7 @@ const aabbFindCollidersXZ = (
       otherBrickBox.max.z += epsilon;
     }
 
-    const intersects = aabbIntersectsXz(movingBrickBox, otherBrickBox);
-
-    if (intersects) {
-      collidedBricks.push(othersBrick);
-    }
-
-    const intersectsXZ = aabbIntersectsXz(movingBrickBox, otherBrickBox);
-
-    if (intersectsXZ) {
+    if (aabbIntersectsXz(movingBrickBox, otherBrickBox)) {
       collidedBricks.push(othersBrick);
     }
   }
