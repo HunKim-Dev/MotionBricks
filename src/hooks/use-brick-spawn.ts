@@ -84,7 +84,7 @@ const useBrickSpawn = ({ setLoadedGroups, addPart }: BrickSpawnParams) => {
 
         window.dispatchEvent(
           new CustomEvent("layer-added", {
-            detail: { uuid: group.uuid, name },
+            detail: { uuid: group.uuid, name, color: color ?? undefined },
           })
         );
 
