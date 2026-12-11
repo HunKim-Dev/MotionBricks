@@ -32,7 +32,7 @@ const LDrawModel = () => {
 
   useSceneImporter({ scene, loadedGroups, setLoadedGroups });
 
-  useGhostBrickFollower();
+  useGhostBrickFollower(loadedGroups);
 
   const { selectedObject, selectedObjectRef, handlePick, handleMiss } =
     useBrickSelection(selectPart);
