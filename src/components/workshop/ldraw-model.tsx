@@ -34,8 +34,7 @@ const LDrawModel = () => {
 
   useGhostBrickFollower(loadedGroups);
 
-  const { selectedObject, selectedObjectRef, handlePick, handleMiss } =
-    useBrickSelection(selectPart);
+  const { selectedObject, selectedObjectRef, handlePick } = useBrickSelection(selectPart);
 
   useBrickSpawn({ setLoadedGroups, addPart });
 
@@ -72,12 +71,7 @@ const LDrawModel = () => {
   return (
     <>
       {loadedGroups.map((group) => (
-        <primitive
-          key={group.uuid}
-          object={group}
-          onClick={handlePick}
-          onPointerMissed={handleMiss}
-        />
+        <primitive key={group.uuid} object={group} onClick={handlePick} />
       ))}
       <BrickMoveControls object={selectedObject} />
       <BrickColorBinding selectedRef={selectedObjectRef} />
