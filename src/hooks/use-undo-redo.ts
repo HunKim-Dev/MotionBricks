@@ -41,6 +41,7 @@ const useUndoRedo = ({ scene }: Params) => {
             position: action.position,
             rotation: action.rotation,
             color: action.color,
+            uuid: action.uuid,
             _skipUndo: true,
           },
         })

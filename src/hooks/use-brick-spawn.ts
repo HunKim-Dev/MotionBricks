@@ -20,6 +20,7 @@ export type SpawnBrickEvent = {
   position?: [number, number, number];
   rotation?: [number, number, number];
   color?: string | null;
+  uuid?: string;
   _skipUndo?: boolean;
 };
 
@@ -33,11 +34,14 @@ const useBrickSpawn = ({ setLoadedGroups, addPart }: BrickSpawnParams) => {
     loader.setPartsLibraryPath(LDRAW_PATH);
 
     const onSpawn = (event: Event) => {
-      const { path, name, id, position, rotation, color, _skipUndo } = (
+      const { path, name, id, position, rotation, color, uuid, _skipUndo } = (
         event as CustomEvent<SpawnBrickEvent>
       ).detail;
 
       loader.load(path, (group) => {
+        // 되돌리기로 다시 만든 브릭은 예전 uuid를 그대로 써야 이전 기록들이 이 브릭을 찾는다
+        if (uuid) group.uuid = uuid;
+
         group.scale.set(...BRICK_RENDER_SCALE);
         if (position) {
           group.position.set(...position);
