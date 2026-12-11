@@ -7,11 +7,13 @@ import { useSceneExporterStore } from "@/store/scene-exporter";
 
 const useBricksSave = (isLoggedIn: boolean) => {
   const [isSaving, setIsSaving] = useState(false);
-  const exportSavedScene = useSceneExporterStore((state) => state.scene);
+  const getScene = useSceneExporterStore((state) => state.getScene);
 
   const bricksSave = async () => {
     if (isSaving) return;
     if (!isLoggedIn) return;
+
+    const exportSavedScene = getScene?.();
 
     if (!exportSavedScene) {
       toast.error(BRICK_SAVE_TOAST.FAIL_TITLE, {
