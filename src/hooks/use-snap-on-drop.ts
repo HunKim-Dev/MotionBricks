@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import settleBrick from "@/snap/settle-brick";
 import reseatBricks from "@/snap/reseat-bricks";
 import { getBrickRoot } from "@/utils/get-brick-root";
@@ -23,6 +23,8 @@ const useSnapOnDrop = ({
 }: UseSnapOnDropParams) => {
   const movingBrickRef = useRef<THREE.Object3D | null>(null);
   const allBricksRef = useRef<THREE.Object3D[]>([]);
+  // 방금 소환돼 아직 allBricks에 들어오지 못한 브릭. 이게 없으면 같은 순간 같은 자리에 소환된 브릭끼리 서로를 못 봐 겹친다
+  const pendingBricksRef = useRef<THREE.Object3D[]>([]);
   const snapOptionsRef = useRef({ studStepLateral, minDotY });
   const dragStartRef = useRef<[number, number, number] | null>(null);
 
@@ -30,8 +32,10 @@ const useSnapOnDrop = ({
     movingBrickRef.current = movingBrick;
   }, [movingBrick]);
 
-  useEffect(() => {
+  // 화면 반영과 같은 순간에 맞춘다. 늦게 맞추면 그 사이에 소환된 브릭까지 대기 목록에서 지워진다
+  useLayoutEffect(() => {
     allBricksRef.current = allBricks;
+    pendingBricksRef.current = [];
   }, [allBricks]);
 
   useEffect(() => {
@@ -43,9 +47,10 @@ const useSnapOnDrop = ({
     const settle = (movingRaw: THREE.Object3D | null): BrickMove[] => {
       const movingRootBrick = movingRaw && getBrickRoot(movingRaw);
       // 방금 지운 브릭은 목록에 아직 남아 있을 수 있어, 장면에 붙어 있는 것만 본다
-      const otherBricks = allBricksRef.current
-        .map(getBrickRoot)
-        .filter((brick) => brick.parent && brick !== movingRootBrick);
+      const otherBricks = [
+        ...allBricksRef.current.map(getBrickRoot).filter((brick) => brick.parent),
+        ...pendingBricksRef.current,
+      ].filter((brick) => brick !== movingRootBrick);
 
       if (!movingRootBrick) return reseatBricks(otherBricks);
 
@@ -107,6 +112,10 @@ const useSnapOnDrop = ({
       const detail = (event as CustomEvent<BrickSettleDetail>).detail;
 
       detail.reseated.push(...settle(detail.brick));
+
+      if (detail.brick && !allBricksRef.current.includes(detail.brick)) {
+        pendingBricksRef.current.push(detail.brick);
+      }
     };
 
     window.addEventListener("orbit-lock", onOrbitLock);
