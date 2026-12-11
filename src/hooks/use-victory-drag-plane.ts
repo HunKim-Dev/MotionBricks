@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { useBrickPartsStore } from "@/store/brick-parts";
 import { useUndoRedoStore } from "@/store/undo-redo";
 import alignToStudGrid from "@/snap/align-to-stud-grid";
 import requestSettle from "@/snap/request-settle";
@@ -13,7 +15,7 @@ type Params = {
 };
 
 export default function useVictoryDragPlane({ selectedObject, enabled, onEnd }: Params) {
-  const { camera, gl } = useThree();
+  const { camera, gl, controls } = useThree();
   const dragPlane = useRef<THREE.Plane | null>(null);
   const startOffset = useRef<THREE.Vector3 | null>(null);
   const raycaster = useRef(new THREE.Raycaster());
@@ -25,6 +27,29 @@ export default function useVictoryDragPlane({ selectedObject, enabled, onEnd }: 
   const desiredWorld = useRef(new THREE.Vector3());
   const localTarget = useRef(new THREE.Vector3());
   const dragStartPos = useRef<[number, number, number] | null>(null);
+
+  // 브이는 끌기용 포인터 입력도 함께 보낸다. 브릭을 고른 채라면 그 입력에 화면까지 돌아가므로, 끄는 동안 화면 회전을 막는다.
+  // 선택하자마자 브이로 넘어와도 놓치지 않도록, 화면 갱신을 기다리지 않고 이벤트를 받는 즉시 처리한다
+  useEffect(() => {
+    const orbit = controls as OrbitControlsImpl | null;
+
+    if (!orbit) return;
+
+    const lockOrbit = () => {
+      if (useBrickPartsStore.getState().selectedBrickUuid) orbit.enabled = false;
+    };
+    const unlockOrbit = () => {
+      orbit.enabled = true;
+    };
+
+    window.addEventListener("victory-drag-start", lockOrbit);
+    window.addEventListener("victory-drag-end", unlockOrbit);
+
+    return () => {
+      window.removeEventListener("victory-drag-start", lockOrbit);
+      window.removeEventListener("victory-drag-end", unlockOrbit);
+    };
+  }, [controls]);
 
   useEffect(() => {
     if (!enabled || !selectedObject || !camera || !gl) return;
