@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { BrickEntity } from "@/store/brick-parts";
+import type { BrickMove } from "@/types/snap";
 
 export type UndoableAction =
   | {
@@ -19,12 +20,14 @@ export type UndoableAction =
       position: [number, number, number];
       rotation: [number, number, number];
       color: string | null;
+      reseated: BrickMove[];
     }
   | {
       type: "move";
       uuid: string;
       prevPosition: [number, number, number];
       nextPosition: [number, number, number];
+      reseated: BrickMove[];
     }
   | {
       type: "rotate";

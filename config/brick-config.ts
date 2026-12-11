@@ -91,10 +91,6 @@ export const AABB_HELPER_COLOR = 0x00ff00;
 
 export const AABB_HELPER_LIFETIME_MS = 1000;
 
-export const PART_ID_DIGITS_REGEX = /\D/g;
-
 export const GROUND_Y_LEVEL = 0;
-
-export const GROUND_CLEARANCE = 0.05;
 
 export const SNAP_TOLERANCE = 1.5;

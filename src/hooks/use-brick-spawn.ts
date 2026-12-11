@@ -6,6 +6,7 @@ import { LDRAW_PATH, BRICK_RENDER_SCALE, BRICK_RENDER_POSITION } from "config/br
 import { markBrickRoot, cloneBrickMaterials } from "@/utils/ldraw-clone-materials";
 import { useBrickLoadingStore } from "@/store/brick-loading";
 import { useUndoRedoStore } from "@/store/undo-redo";
+import requestSettle from "@/snap/request-settle";
 
 type BrickSpawnParams = {
   setLoadedGroups: React.Dispatch<React.SetStateAction<THREE.Group[]>>;
@@ -74,6 +75,8 @@ const useBrickSpawn = ({ setLoadedGroups, addPart }: BrickSpawnParams) => {
             group.position.y -= box.min.y;
           }
         }
+
+        requestSettle(group);
 
         setLoadedGroups((prev) => [...prev, group]);
 
