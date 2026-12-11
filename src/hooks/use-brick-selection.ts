@@ -6,6 +6,7 @@ type PickEvent = {
   delta: number;
   object: THREE.Object3D;
   eventObject?: THREE.Object3D;
+  stopPropagation?: () => void;
 };
 
 const useBrickSelection = (selectPart: (uuid: string | null) => void) => {
@@ -31,6 +32,9 @@ const useBrickSelection = (selectPart: (uuid: string | null) => void) => {
 
   const handlePick = useCallback(
     (event: PickEvent) => {
+      // 클릭은 시선 방향으로 겹친 브릭 모두에 앞에서부터 전달된다. 맨 앞 브릭에서 멈추지 않으면 맨 뒤 브릭이 선택된다
+      event.stopPropagation?.();
+
       if (event.delta > 8) return;
 
       if (selectedObjectRef.current) {
