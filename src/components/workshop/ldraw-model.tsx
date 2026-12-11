@@ -63,7 +63,6 @@ const LDrawModel = () => {
   useVictoryDragPlane({
     selectedObject,
     enabled: victoryActive,
-    snapStep: STUD_UNIT,
   });
 
   useUndoRedo({ scene });
@@ -80,7 +79,7 @@ const LDrawModel = () => {
           onPointerMissed={handleMiss}
         />
       ))}
-      <BrickMoveControls object={selectedObject} studStep={STUD_UNIT} />
+      <BrickMoveControls object={selectedObject} />
       <BrickColorBinding selectedRef={selectedObjectRef} />
       <BrickRotateBinding selectedRef={selectedObjectRef} />
       <ToolbarAnchorEmitter selectedRef={selectedObjectRef} />

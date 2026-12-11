@@ -2,15 +2,15 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { useUndoRedoStore } from "@/store/undo-redo";
+import alignToStudGrid from "@/snap/align-to-stud-grid";
 
 type Params = {
   selectedObject: THREE.Object3D | null;
   enabled: boolean;
-  snapStep?: number;
   onEnd?: () => void;
 };
 
-export default function useVictoryDragPlane({ selectedObject, enabled, snapStep, onEnd }: Params) {
+export default function useVictoryDragPlane({ selectedObject, enabled, onEnd }: Params) {
   const { camera, gl } = useThree();
   const dragPlane = useRef<THREE.Plane | null>(null);
   const startOffset = useRef<THREE.Vector3 | null>(null);
@@ -65,12 +65,6 @@ export default function useVictoryDragPlane({ selectedObject, enabled, snapStep,
 
         desiredWorld.current.copy(hitPointWorld.current).sub(startOffset.current!);
 
-        if (snapStep && snapStep > 0) {
-          desiredWorld.current.x = Math.round(desiredWorld.current.x / snapStep) * snapStep;
-          desiredWorld.current.z = Math.round(desiredWorld.current.z / snapStep) * snapStep;
-          desiredWorld.current.y = selectedStartWorld.current.y;
-        }
-
         const parent = selectedObject.parent;
         if (parent) {
           localTarget.current.copy(desiredWorld.current);
@@ -81,6 +75,8 @@ export default function useVictoryDragPlane({ selectedObject, enabled, snapStep,
           selectedObject.position.x = desiredWorld.current.x;
           selectedObject.position.z = desiredWorld.current.z;
         }
+
+        alignToStudGrid(selectedObject);
       }
     };
 
@@ -113,5 +109,5 @@ export default function useVictoryDragPlane({ selectedObject, enabled, snapStep,
       window.removeEventListener("cursor-move", onCursorMove);
       window.removeEventListener("victory-drag-end", handleVictoryDragEnd);
     };
-  }, [enabled, selectedObject, camera, gl, snapStep, onEnd]);
+  }, [enabled, selectedObject, camera, gl, onEnd]);
 }
