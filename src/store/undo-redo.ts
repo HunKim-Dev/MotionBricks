@@ -34,6 +34,9 @@ export type UndoableAction =
       uuid: string;
       prevRotationY: number;
       nextRotationY: number;
+      prevPosition: [number, number, number];
+      nextPosition: [number, number, number];
+      reseated: BrickMove[];
     }
   | {
       type: "color";

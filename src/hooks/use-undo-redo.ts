@@ -78,10 +78,8 @@ const useUndoRedo = ({ scene }: Params) => {
           break;
         case "rotate": {
           const obj = scene.getObjectByProperty("uuid", action.uuid);
-          if (obj) {
-            obj.rotation.y = action.prevRotationY;
-            obj.updateMatrixWorld();
-          }
+          if (obj) obj.rotation.y = action.prevRotationY;
+          placeBricks([action, ...action.reseated], "prevPosition");
           break;
         }
         case "color":
@@ -109,10 +107,8 @@ const useUndoRedo = ({ scene }: Params) => {
           break;
         case "rotate": {
           const obj = scene.getObjectByProperty("uuid", action.uuid);
-          if (obj) {
-            obj.rotation.y = action.nextRotationY;
-            obj.updateMatrixWorld();
-          }
+          if (obj) obj.rotation.y = action.nextRotationY;
+          placeBricks([action, ...action.reseated], "nextPosition");
           break;
         }
         case "color":
