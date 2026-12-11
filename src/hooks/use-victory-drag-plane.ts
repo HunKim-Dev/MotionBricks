@@ -125,12 +125,21 @@ export default function useVictoryDragPlane({ selectedObject, enabled, onEnd }: 
       onEnd?.();
     };
 
+    // 브이가 이동 핸들을 잡고 시작됐다면, 놓는 순간 핸들 쪽이 자리 잡기와 기록을 이미 끝냈다. 같은 이동을 또 기록하지 않는다
+    const onHandleDrop = (event: Event) => {
+      if ((event as CustomEvent<boolean>).detail === false) {
+        dragStartPos.current = toPositionTuple(selectedObject);
+      }
+    };
+
     window.addEventListener("cursor-move", onCursorMove);
     window.addEventListener("victory-drag-end", handleVictoryDragEnd);
+    window.addEventListener("orbit-lock", onHandleDrop);
 
     return () => {
       window.removeEventListener("cursor-move", onCursorMove);
       window.removeEventListener("victory-drag-end", handleVictoryDragEnd);
+      window.removeEventListener("orbit-lock", onHandleDrop);
     };
   }, [enabled, selectedObject, camera, gl, onEnd]);
 }
