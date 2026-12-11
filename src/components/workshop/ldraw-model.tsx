@@ -34,7 +34,7 @@ const LDrawModel = () => {
 
   useGhostBrickFollower(loadedGroups);
 
-  const { selectedObject, selectedObjectRef, handlePick } = useBrickSelection(selectPart);
+  const { selectedObject, selectedObjectRef, handlePick } = useBrickSelection(selectPart, scene);
 
   useBrickSpawn({ setLoadedGroups, addPart });
 

@@ -9,7 +9,7 @@ type PickEvent = {
   stopPropagation?: () => void;
 };
 
-const useBrickSelection = (selectPart: (uuid: string | null) => void) => {
+const useBrickSelection = (selectPart: (uuid: string | null) => void, scene: THREE.Scene) => {
   const selectedObjectRef = useRef<THREE.Object3D | null>(null);
   const [selectedObject, setSelectedObject] = useState<THREE.Object3D | null>(null);
 
@@ -29,6 +29,21 @@ const useBrickSelection = (selectPart: (uuid: string | null) => void) => {
       }
     });
   }, []);
+
+  const selectBrick = useCallback(
+    (brickRoot: THREE.Object3D) => {
+      if (selectedObjectRef.current) setObjectOpacity(selectedObjectRef.current, 1);
+
+      setObjectOpacity(brickRoot, 0.5);
+      selectedObjectRef.current = brickRoot;
+
+      setSelectedObject(brickRoot);
+
+      setSelectedBrick(brickRoot.uuid);
+      selectPart(brickRoot.uuid);
+    },
+    [setObjectOpacity, setSelectedBrick, selectPart]
+  );
 
   const handlePick = useCallback(
     (event: PickEvent) => {
@@ -52,17 +67,9 @@ const useBrickSelection = (selectPart: (uuid: string | null) => void) => {
 
       const objectOpacityChange: THREE.Object3D = event.eventObject ?? event.object;
 
-      const brickRoot = getBrickRoot(objectOpacityChange);
-
-      setObjectOpacity(brickRoot, 0.5);
-      selectedObjectRef.current = brickRoot;
-
-      setSelectedObject(brickRoot);
-
-      setSelectedBrick(brickRoot.uuid);
-      selectPart(brickRoot.uuid);
+      selectBrick(getBrickRoot(objectOpacityChange));
     },
-    [setObjectOpacity, setSelectedBrick, selectPart]
+    [setObjectOpacity, selectBrick]
   );
 
   const handleMiss = useCallback(() => {
@@ -80,6 +87,19 @@ const useBrickSelection = (selectPart: (uuid: string | null) => void) => {
     window.addEventListener("handle-missed", handleMiss);
     return () => window.removeEventListener("handle-missed", handleMiss);
   }, [handleMiss]);
+
+  // 레이어 목록에서 고른 브릭을 화면에서도 선택한다
+  useEffect(() => {
+    const onSelectLayer = (event: Event) => {
+      const { uuid } = (event as CustomEvent<{ uuid: string }>).detail;
+      const brickRoot = scene.getObjectByProperty("uuid", uuid);
+
+      if (brickRoot) selectBrick(brickRoot);
+    };
+
+    window.addEventListener("select-layer", onSelectLayer);
+    return () => window.removeEventListener("select-layer", onSelectLayer);
+  }, [scene, selectBrick]);
 
   return { selectedObject, selectedObjectRef, handlePick, handleMiss };
 };
