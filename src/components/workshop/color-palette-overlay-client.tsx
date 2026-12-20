@@ -1,6 +1,6 @@
 "use client";
 
-import { ColorPicker, useColor } from "react-color-palette";
+import { ColorPicker, useColor, type IColor } from "react-color-palette";
 import "react-color-palette/css";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -62,9 +62,11 @@ const ColorPaletteOverlay = () => {
     };
   }, [open]);
 
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent("brick-color-change", { detail: hexColor.hex }));
-  }, [hexColor.hex]);
+  // 색이 바뀔 때가 아니라 고를 때마다 알린다. 그래야 방금 쓴 색을 다른 브릭에도 칠할 수 있다
+  const onColorChange = (color: IColor) => {
+    setHexColor(color);
+    window.dispatchEvent(new CustomEvent("brick-color-change", { detail: color.hex }));
+  };
 
   if (!mounted || !open || !anchor) return null;
 
@@ -89,7 +91,7 @@ const ColorPaletteOverlay = () => {
       onClick={(event) => event.stopPropagation()}
     >
       <div className="mb-2 text-sm font-medium">Color</div>
-      <ColorPicker color={hexColor} onChange={setHexColor} hideAlpha hideInput />
+      <ColorPicker color={hexColor} onChange={onColorChange} hideAlpha hideInput />
     </div>,
     document.body
   );

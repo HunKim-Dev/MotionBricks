@@ -27,9 +27,9 @@ const LayersPanel = () => {
 
   useEffect(() => {
     const addedLayer = (event: Event) => {
-      const { uuid, name } = (event as CustomEvent<Layer>).detail;
+      const { uuid, name, color } = (event as CustomEvent<Layer>).detail;
 
-      setLayers((prev) => [...prev, { uuid, name }]);
+      setLayers((prev) => [...prev, { uuid, name, color }]);
     };
 
     window.addEventListener("layer-added", addedLayer);

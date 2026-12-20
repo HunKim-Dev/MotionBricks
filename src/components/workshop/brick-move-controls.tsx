@@ -6,13 +6,13 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { TransformControls as TransformControlsImpl } from "three-stdlib";
 import { HANDLE_SIZE } from "config/brick-config";
+import alignToStudGrid from "@/snap/align-to-stud-grid";
 
 type Props = {
   object: THREE.Object3D | null;
-  studStep: number;
 };
 
-const BrickMoveControls = ({ object, studStep }: Props) => {
+const BrickMoveControls = ({ object }: Props) => {
   const transformControlsRef = useRef<TransformControlsImpl | null>(null);
   const [attached, setAttached] = useState(false);
 
@@ -54,7 +54,7 @@ const BrickMoveControls = ({ object, studStep }: Props) => {
       showY={false}
       showZ
       size={HANDLE_SIZE}
-      translationSnap={studStep}
+      onObjectChange={() => alignToStudGrid(object)}
     />
   );
 };

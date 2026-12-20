@@ -1,17 +1,12 @@
 import * as THREE from "three";
-import { useEffect, useRef } from "react";
-import aabbFindCollidersXZ from "@/collision/aabb-find-colliders-xz";
-import transformSnapPoints from "@/snap/transform-snap-points";
-import collectSeed from "@/snap/candidates/collect-seed";
-import snapExecute from "@/snap/selector/snap-execute";
-import type { PartSnapData } from "@/types/snap";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import settleBrick from "@/snap/settle-brick";
+import reseatBricks from "@/snap/reseat-bricks";
 import { getBrickRoot } from "@/utils/get-brick-root";
-import {
-  SNAP_MIN_DOT_Y,
-  AABB_HELPER_COLOR,
-  AABB_HELPER_LIFETIME_MS,
-  PART_ID_DIGITS_REGEX,
-} from "config/brick-config";
+import { toPositionTuple, isSamePosition } from "@/utils/to-position-tuple";
+import { useUndoRedoStore } from "@/store/undo-redo";
+import type { BrickMove, BrickSettleDetail } from "@/types/snap";
+import { SNAP_MIN_DOT_Y, AABB_HELPER_COLOR, AABB_HELPER_LIFETIME_MS } from "config/brick-config";
 
 type UseSnapOnDropParams = {
   movingBrick: THREE.Object3D | null;
@@ -28,14 +23,19 @@ const useSnapOnDrop = ({
 }: UseSnapOnDropParams) => {
   const movingBrickRef = useRef<THREE.Object3D | null>(null);
   const allBricksRef = useRef<THREE.Object3D[]>([]);
+  // 방금 소환돼 아직 allBricks에 들어오지 못한 브릭. 이게 없으면 같은 순간 같은 자리에 소환된 브릭끼리 서로를 못 봐 겹친다
+  const pendingBricksRef = useRef<THREE.Object3D[]>([]);
   const snapOptionsRef = useRef({ studStepLateral, minDotY });
+  const dragStartRef = useRef<[number, number, number] | null>(null);
 
   useEffect(() => {
     movingBrickRef.current = movingBrick;
   }, [movingBrick]);
 
-  useEffect(() => {
+  // 화면 반영과 같은 순간에 맞춘다. 늦게 맞추면 그 사이에 소환된 브릭까지 대기 목록에서 지워진다
+  useLayoutEffect(() => {
     allBricksRef.current = allBricks;
+    pendingBricksRef.current = [];
   }, [allBricks]);
 
   useEffect(() => {
@@ -43,60 +43,23 @@ const useSnapOnDrop = ({
   }, [studStepLateral, minDotY]);
 
   useEffect(() => {
-    const onOrbitLock = (event: Event) => {
-      const dragging = (event as CustomEvent<boolean>).detail;
+    // 브릭을 제자리에 앉힌 뒤(없으면 생략), 받침을 잃은 브릭들을 내려 앉히고 그 이동 기록을 돌려준다
+    const settle = (movingRaw: THREE.Object3D | null): BrickMove[] => {
+      const movingRootBrick = movingRaw && getBrickRoot(movingRaw);
+      // 방금 지운 브릭은 목록에 아직 남아 있을 수 있어, 장면에 붙어 있는 것만 본다
+      const otherBricks = [
+        ...allBricksRef.current.map(getBrickRoot).filter((brick) => brick.parent),
+        ...pendingBricksRef.current,
+      ].filter((brick) => brick !== movingRootBrick);
 
-      if (dragging !== false) return;
-
-      const movingRaw = movingBrickRef.current;
-
-      if (!movingRaw) {
-        return;
-      }
-
-      const movingRootBrick = getBrickRoot(movingRaw);
-      const rootBrickList = allBricksRef.current.map(getBrickRoot);
+      if (!movingRootBrick) return reseatBricks(otherBricks);
 
       const { studStepLateral: maxXZ, minDotY: minY } = snapOptionsRef.current;
 
-      if (!movingRootBrick) return;
-
-      const otherBricks = rootBrickList.filter((g) => g && g !== movingRootBrick);
-      const collidingBricks = aabbFindCollidersXZ(movingRootBrick, otherBricks);
-
-      if (collidingBricks.length === 0) return;
-
-      const movingSnapWorld: PartSnapData | null = transformSnapPoints(movingRootBrick);
-
-      if (!movingSnapWorld) return;
-
-      const targetSnapWorldList: Array<{ targetBrickId: number; part: PartSnapData }> =
-        collidingBricks
-
-          .map((target) => {
-            const tRoot = getBrickRoot(target);
-            const targetSnapBrick = transformSnapPoints(tRoot);
-
-            const brickRoot = tRoot as THREE.Object3D & { userData: { partId?: string } };
-            const brickId = brickRoot.userData.partId;
-
-            if (!targetSnapBrick || !brickId) return null;
-
-            return {
-              targetBrickId: Number(brickId.replace(PART_ID_DIGITS_REGEX, "")) || 0,
-              part: targetSnapBrick,
-            };
-          })
-          .filter((item): item is { targetBrickId: number; part: PartSnapData } => item !== null);
-
-      if (targetSnapWorldList.length === 0) return;
-
-      const candidates = collectSeed(movingSnapWorld, targetSnapWorldList, {
+      const collidingBricks = settleBrick(movingRootBrick, otherBricks, {
         maxXZ: maxXZ,
         minDotY: minY,
       });
-
-      if (!candidates || candidates.length === 0) return;
 
       collidingBricks.forEach((brick) => {
         const aabbBox = new THREE.Box3().setFromObject(brick);
@@ -106,11 +69,62 @@ const useSnapOnDrop = ({
         setTimeout(() => boxHelper.removeFromParent(), AABB_HELPER_LIFETIME_MS);
       });
 
-      snapExecute(movingRootBrick, movingSnapWorld, targetSnapWorldList, candidates);
+      // 옮긴 브릭 자신의 이동은 부른 쪽이 따로 기록한다. 여기에 섞이면 되돌릴 때 중간 위치로 덮어쓴다
+      return reseatBricks([...otherBricks, movingRootBrick]).filter(
+        (move) => move.uuid !== movingRootBrick.uuid
+      );
+    };
+
+    const onOrbitLock = (event: Event) => {
+      const dragging = (event as CustomEvent<boolean>).detail;
+      const movingRaw = movingBrickRef.current;
+
+      if (!movingRaw) return;
+
+      const movingRootBrick = getBrickRoot(movingRaw);
+
+      if (dragging === true) {
+        dragStartRef.current = toPositionTuple(movingRootBrick);
+        return;
+      }
+
+      if (dragging !== false) return;
+
+      const reseated = settle(movingRootBrick);
+      const prevPosition = dragStartRef.current;
+      const nextPosition = toPositionTuple(movingRootBrick);
+
+      dragStartRef.current = null;
+
+      if (prevPosition && !isSamePosition(prevPosition, nextPosition)) {
+        useUndoRedoStore.getState().push({
+          type: "move",
+          uuid: movingRootBrick.uuid,
+          prevPosition,
+          nextPosition,
+          reseated,
+        });
+      }
+    };
+
+    // 소환, 회전, 삭제, 제스처 드래그처럼 orbit-lock을 거치지 않는 경우
+    const onBrickSettle = (event: Event) => {
+      const detail = (event as CustomEvent<BrickSettleDetail>).detail;
+
+      detail.reseated.push(...settle(detail.brick));
+
+      if (detail.brick && !allBricksRef.current.includes(detail.brick)) {
+        pendingBricksRef.current.push(detail.brick);
+      }
     };
 
     window.addEventListener("orbit-lock", onOrbitLock);
-    return () => window.removeEventListener("orbit-lock", onOrbitLock);
+    window.addEventListener("brick-settle", onBrickSettle);
+
+    return () => {
+      window.removeEventListener("orbit-lock", onOrbitLock);
+      window.removeEventListener("brick-settle", onBrickSettle);
+    };
   }, []);
 };
 

@@ -6,8 +6,7 @@ const buildCandidateSeed = (
   targetStudBottomList: SnapPoint[],
   seedTop: SnapPoint,
   seedBottom: SnapPoint,
-  options: SnapOptions,
-  targetBrickId: number
+  options: SnapOptions
 ): SnapCandidiate | null => {
   const deltaX = seedBottom.position[0] - seedTop.position[0];
   const deltaZ = seedBottom.position[2] - seedTop.position[2];
@@ -85,7 +84,6 @@ const buildCandidateSeed = (
   const isFullStud = matchCount === totalStuds;
 
   return {
-    targetBrickId,
     matchedPairs,
     matchCount,
     totalStuds,

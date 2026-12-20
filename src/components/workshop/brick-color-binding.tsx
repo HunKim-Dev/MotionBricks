@@ -49,7 +49,8 @@ const BrickColorBinding = ({ selectedRef }: Props) => {
 
         setObjectColor(selectedRef.current, hexColor);
 
-        if (prevColor) {
+        // 같은 색을 다시 고른 경우는 되돌릴 것이 없다
+        if (prevColor && prevColor !== hexColor.toLowerCase()) {
           useUndoRedoStore.getState().push({
             type: "color",
             uuid: selectedRef.current.uuid,

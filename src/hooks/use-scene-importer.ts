@@ -9,6 +9,8 @@ import { useBrickPartsStore } from "@/store/brick-parts";
 import { useUndoRedoStore } from "@/store/undo-redo";
 import type { SavedScene } from "@/store/scene-exporter";
 import { markBrickRoot, cloneBrickMaterials } from "@/utils/ldraw-clone-materials";
+import alignToStudGrid from "@/snap/align-to-stud-grid";
+import reseatBricks from "@/snap/reseat-bricks";
 
 const CATALOG_BY_NAME = new Map(BRICK_CATALOG.map((item) => [item.name, item]));
 
@@ -33,30 +35,27 @@ const useSceneImporter = ({ scene, loadedGroups, setLoadedGroups }: Params) => {
 
       useUndoRedoStore.getState().clear();
 
-      const { bricks } = imported;
-      if (!bricks || bricks.length === 0) {
-        loadedGroups.forEach((group) => {
-          scene.remove(group);
-        });
-        setLoadedGroups([]);
-        setBrickParts([]);
-        return;
-      }
-
       loadedGroups.forEach((group) => {
         scene.remove(group);
+        window.dispatchEvent(new CustomEvent("layer-deleted", { detail: { uuid: group.uuid } }));
       });
       setLoadedGroups([]);
       setBrickParts([]);
+      // 사라진 브릭에 툴바와 이동 핸들이 남지 않게 선택을 푼다
+      window.dispatchEvent(new CustomEvent("handle-missed"));
 
-      bricks.forEach((brick) => {
+      const importedGroups: THREE.Group[] = [];
+      const catalogBricks = (imported.bricks ?? []).flatMap((brick) => {
         const catalogItem = brick.name ? CATALOG_BY_NAME.get(brick.name) : undefined;
 
-        if (!catalogItem) return;
+        return catalogItem ? [{ brick, catalogItem }] : [];
+      });
 
+      catalogBricks.forEach(({ brick, catalogItem }) => {
         loader.load(catalogItem.path, (group) => {
           markBrickRoot(group);
           cloneBrickMaterials(group);
+          group.userData.partId = catalogItem.id;
 
           group.scale.set(...BRICK_RENDER_SCALE);
 
@@ -85,15 +84,32 @@ const useSceneImporter = ({ scene, loadedGroups, setLoadedGroups }: Params) => {
             });
           }
 
+          // 예전에 저장한 씬은 격자에서 어긋나 있을 수 있어, 돌기 격자에 맞춰 불러온다
+          alignToStudGrid(group);
+
           scene.add(group);
+          importedGroups.push(group);
+
+          // 다 불러오면 격자 맞춤으로 겹치거나 받침을 잃은 브릭의 높이를 한 번에 정리한다
+          if (importedGroups.length === catalogBricks.length) reseatBricks(importedGroups);
 
           setLoadedGroups((prev) => [...prev, group]);
 
           addPart({
-            id: brick.partId ?? brick.uuid,
+            id: catalogItem.id,
             name: brick.name ?? "Brick",
             uuid: group.uuid,
           });
+
+          window.dispatchEvent(
+            new CustomEvent("layer-added", {
+              detail: {
+                uuid: group.uuid,
+                name: brick.name ?? "Brick",
+                color: colorHex ?? undefined,
+              },
+            })
+          );
         });
       });
     };

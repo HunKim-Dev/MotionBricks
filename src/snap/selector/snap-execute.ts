@@ -1,32 +1,31 @@
 import * as THREE from "three";
-import type { PartSnapData, SnapCandidiate, WorldOffset } from "@/types/snap";
+import type { SnapCandidiate } from "@/types/snap";
 import selectCandidate from "@/snap/selector/select-candidate";
-import resolveTargetSnap from "@/snap/selector/resolve-target-snap";
-import computeSnapTransform from "@/snap/offset/compute-snap-transform";
 import applyWorldDelta from "@/snap/offset/apply-world-delta";
-import groundClamp from "@/collision/ground-clamp";
-import { GROUND_Y_LEVEL, GROUND_CLEARANCE } from "config/brick-config";
+import computeRestDeltaY from "@/snap/offset/compute-rest-delta-y";
+import aabbFindCollidersXZ from "@/collision/aabb-find-colliders-xz";
 
 const snapExecute = (
   movingBrickObject: THREE.Object3D,
-  movingBrickSnapWorld: PartSnapData,
-  targetSnapWorldList: Array<{ targetBrickId: number; part: PartSnapData }>,
+  otherBricks: THREE.Object3D[],
   candidates: SnapCandidiate[]
-): WorldOffset | null => {
+): void => {
   const selectedCandidate = selectCandidate(candidates);
 
-  if (!selectedCandidate) return null;
+  if (selectedCandidate) {
+    const [deltaX, , deltaZ] = selectedCandidate.matchedPairs[0].worldOffset;
 
-  const targetSnapWorld = resolveTargetSnap(targetSnapWorldList, selectedCandidate.targetBrickId);
+    applyWorldDelta(movingBrickObject, [deltaX, 0, deltaZ]);
+  }
 
-  if (!targetSnapWorld) return null;
+  // 높이는 후보의 대상이 아니라, 옮겨진 자리에서 실제로 겹치는 브릭들이 정한다
+  const overlappedBricks = aabbFindCollidersXZ(movingBrickObject, otherBricks);
 
-  const snapOffset = computeSnapTransform(movingBrickSnapWorld, targetSnapWorld, selectedCandidate);
-
-  applyWorldDelta(movingBrickObject, snapOffset);
-  groundClamp(movingBrickObject, GROUND_Y_LEVEL, GROUND_CLEARANCE);
-
-  return snapOffset;
+  applyWorldDelta(movingBrickObject, [
+    0,
+    computeRestDeltaY(movingBrickObject, overlappedBricks),
+    0,
+  ]);
 };
 
 export default snapExecute;
