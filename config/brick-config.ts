@@ -78,6 +78,11 @@ export const BRICK_COLOR_PALETTE = ["#a7f3d0", "#fad81e", "#fa8282", "#d8b4fe", 
 
 export const STUD_UNIT = 1 * BRICK_RENDER_SCALE[0];
 
+// 돌기 간격: LDraw 단위로 20, 화면에서는 그리드 한 칸
+export const STUD_PITCH_LDU = 20;
+
+export const STUD_PITCH = STUD_PITCH_LDU * BRICK_RENDER_SCALE[0];
+
 export const HANDLE_SIZE = 1.5;
 
 export const SNAP_MIN_DOT_Y = 0.9;
@@ -86,10 +91,6 @@ export const AABB_HELPER_COLOR = 0x00ff00;
 
 export const AABB_HELPER_LIFETIME_MS = 1000;
 
-export const PART_ID_DIGITS_REGEX = /\D/g;
-
 export const GROUND_Y_LEVEL = 0;
-
-export const GROUND_CLEARANCE = 0.05;
 
 export const SNAP_TOLERANCE = 1.5;

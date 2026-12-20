@@ -32,10 +32,9 @@ const LDrawModel = () => {
 
   useSceneImporter({ scene, loadedGroups, setLoadedGroups });
 
-  useGhostBrickFollower();
+  useGhostBrickFollower(loadedGroups);
 
-  const { selectedObject, selectedObjectRef, handlePick, handleMiss } =
-    useBrickSelection(selectPart);
+  const { selectedObject, selectedObjectRef, handlePick } = useBrickSelection(selectPart, scene);
 
   useBrickSpawn({ setLoadedGroups, addPart });
 
@@ -63,7 +62,6 @@ const LDrawModel = () => {
   useVictoryDragPlane({
     selectedObject,
     enabled: victoryActive,
-    snapStep: STUD_UNIT,
   });
 
   useUndoRedo({ scene });
@@ -73,14 +71,9 @@ const LDrawModel = () => {
   return (
     <>
       {loadedGroups.map((group) => (
-        <primitive
-          key={group.uuid}
-          object={group}
-          onClick={handlePick}
-          onPointerMissed={handleMiss}
-        />
+        <primitive key={group.uuid} object={group} onClick={handlePick} />
       ))}
-      <BrickMoveControls object={selectedObject} studStep={STUD_UNIT} />
+      <BrickMoveControls object={selectedObject} />
       <BrickColorBinding selectedRef={selectedObjectRef} />
       <BrickRotateBinding selectedRef={selectedObjectRef} />
       <ToolbarAnchorEmitter selectedRef={selectedObjectRef} />

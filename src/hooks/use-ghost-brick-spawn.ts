@@ -34,6 +34,7 @@ const useGhostBrickSpawn = () => {
         markBrickRoot(group);
         cloneBrickMaterials(group);
         setGhostMaterial(group);
+        group.userData.partId = ghostInfo.id;
 
         group.scale.set(...BRICK_RENDER_SCALE);
         group.position.set(...BRICK_RENDER_POSITION);

@@ -4,6 +4,9 @@ import { useEffect } from "react";
 import * as THREE from "three";
 import { useBrickPartsStore } from "@/store/brick-parts";
 import { useUndoRedoStore } from "@/store/undo-redo";
+import rotateOnStudGrid from "@/snap/rotate-on-stud-grid";
+import requestSettle from "@/snap/request-settle";
+import { toPositionTuple } from "@/utils/to-position-tuple";
 
 type Props = { selectedRef: React.RefObject<THREE.Object3D | null> };
 
@@ -31,14 +34,20 @@ const BrickRotateBinding = ({ selectedRef }: Props) => {
 
       if (axis === "y") {
         const prevRotationY = selectedObject.rotation.y;
-        selectedObject.rotation.y = snap90Degrees(selectedObject.rotation.y + toRadians(deg));
-        selectedObject.updateMatrixWorld();
+        const prevPosition = toPositionTuple(selectedObject);
+
+        rotateOnStudGrid(selectedObject, snap90Degrees(selectedObject.rotation.y + toRadians(deg)));
+
+        const reseated = requestSettle(selectedObject);
 
         useUndoRedoStore.getState().push({
           type: "rotate",
           uuid: selectedObject.uuid,
           prevRotationY,
           nextRotationY: selectedObject.rotation.y,
+          prevPosition,
+          nextPosition: toPositionTuple(selectedObject),
+          reseated,
         });
       }
     };

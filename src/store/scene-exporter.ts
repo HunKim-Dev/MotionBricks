@@ -15,12 +15,13 @@ export type SavedScene = {
   bricks: SavedBrick[];
 };
 
+// 이동·회전·색 변경은 React 상태를 바꾸지 않으므로, 씬을 미리 만들어 두지 않고 저장하는 순간에 읽는다
 type SceneState = {
-  scene: SavedScene | null;
-  setScene: (scene: SavedScene) => void;
+  getScene: (() => SavedScene) | null;
+  setGetScene: (getScene: () => SavedScene) => void;
 };
 
 export const useSceneExporterStore = create<SceneState>((set) => ({
-  scene: null,
-  setScene: (scene) => set({ scene }),
+  getScene: null,
+  setGetScene: (getScene) => set({ getScene }),
 }));

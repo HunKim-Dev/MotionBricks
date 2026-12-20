@@ -4,7 +4,7 @@ import buildCandidateSeed from "@/snap/candidates/build-seed";
 
 const collectSeed = (
   movingBrickSnap: PartSnapData,
-  targetBrickList: Array<{ targetBrickId: number; part: PartSnapData }>,
+  targetBrickList: PartSnapData[],
   snapOptions: SnapOptions
 ): SnapCandidiate[] => {
   const movingStudTops: SnapPoint[] = filterStudTop(movingBrickSnap.snapPoints);
@@ -14,7 +14,7 @@ const collectSeed = (
   if (movingStudTops.length === 0) return snapCandidates;
 
   for (const targetBrick of targetBrickList) {
-    const targetStudBottoms: SnapPoint[] = filterStudBottom(targetBrick.part.snapPoints);
+    const targetStudBottoms: SnapPoint[] = filterStudBottom(targetBrick.snapPoints);
 
     if (targetStudBottoms.length === 0) continue;
 
@@ -25,8 +25,7 @@ const collectSeed = (
           targetStudBottoms,
           movingStud,
           targetStud,
-          snapOptions,
-          targetBrick.targetBrickId
+          snapOptions
         );
 
         if (candidate) {
@@ -35,13 +34,6 @@ const collectSeed = (
       }
     }
   }
-
-  snapCandidates.sort((current, next) => {
-    if (next.matchCount !== current.matchCount) return next.matchCount - current.matchCount;
-    if (current.isFullStud !== next.isFullStud) return current.isFullStud ? -1 : 1;
-
-    return current.averageError - next.averageError;
-  });
 
   return snapCandidates;
 };

@@ -11,10 +11,10 @@ type Params = {
 };
 
 const useSceneExporter = ({ loadedGroups, brickParts }: Params) => {
-  const setScene = useSceneExporterStore((state) => state.setScene);
+  const setGetScene = useSceneExporterStore((state) => state.setGetScene);
 
   useEffect(() => {
-    const scene = {
+    setGetScene(() => ({
       bricks: loadedGroups.map((group) => {
         const { x, y, z } = group.position;
         const { x: rotationX, y: rotationY, z: rotationZ } = group.rotation;
@@ -45,10 +45,8 @@ const useSceneExporter = ({ loadedGroups, brickParts }: Params) => {
           color: colorHex,
         };
       }),
-    };
-
-    setScene(scene);
-  }, [loadedGroups, brickParts, setScene]);
+    }));
+  }, [loadedGroups, brickParts, setGetScene]);
 };
 
 export default useSceneExporter;

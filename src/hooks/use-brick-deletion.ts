@@ -4,6 +4,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { useBrickPartsStore } from "@/store/brick-parts";
 import { useUndoRedoStore } from "@/store/undo-redo";
 import { BRICK_CATALOG } from "config/brick-config";
+import requestSettle from "@/snap/request-settle";
 
 type BrickDeletionParams = {
   scene: THREE.Scene;
@@ -35,7 +36,11 @@ const useBrickDeletion = ({
       ) as THREE.Object3D | null;
       if (!sceneObject) return;
 
+      scene.remove(sceneObject);
+
+      // 되돌리기·다시 실행으로 지울 때는 기록된 위치를 그대로 쓰므로 여기서 내려 앉히지 않는다
       if (!_skipUndo) {
+        const reseated = requestSettle(null);
         const brickEntity = useBrickPartsStore
           .getState()
           .brickParts.find((b) => b.uuid === deletedBrickUuid);
@@ -58,11 +63,10 @@ const useBrickDeletion = ({
             position: [sceneObject.position.x, sceneObject.position.y, sceneObject.position.z],
             rotation: [sceneObject.rotation.x, sceneObject.rotation.y, sceneObject.rotation.z],
             color: colorHex,
+            reseated,
           });
         }
       }
-
-      scene.remove(sceneObject);
 
       setLoadedGroups((prev) => prev.filter((group) => group.uuid !== deletedBrickUuid));
 

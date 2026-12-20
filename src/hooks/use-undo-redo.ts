@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import * as THREE from "three";
 import { useUndoRedoStore, type UndoableAction } from "@/store/undo-redo";
+import type { BrickMove } from "@/types/snap";
 
 type Params = {
   scene: THREE.Scene;
@@ -40,6 +41,7 @@ const useUndoRedo = ({ scene }: Params) => {
             position: action.position,
             rotation: action.rotation,
             color: action.color,
+            uuid: action.uuid,
             _skipUndo: true,
           },
         })
@@ -54,6 +56,12 @@ const useUndoRedo = ({ scene }: Params) => {
       );
     };
 
+    const placeBricks = (moves: BrickMove[], key: "prevPosition" | "nextPosition") => {
+      moves.forEach((move) => {
+        scene.getObjectByProperty("uuid", move.uuid)?.position.set(...move[key]);
+      });
+    };
+
     const executeUndo = (action: UndoableAction) => {
       const store = useUndoRedoStore.getState();
       store.setExecuting(true);
@@ -63,19 +71,16 @@ const useUndoRedo = ({ scene }: Params) => {
           deleteBrick(action.uuid);
           break;
         case "delete":
+          placeBricks(action.reseated, "prevPosition");
           spawnBrick(action);
           break;
-        case "move": {
-          const obj = scene.getObjectByProperty("uuid", action.uuid);
-          if (obj) obj.position.set(...action.prevPosition);
+        case "move":
+          placeBricks([action, ...action.reseated], "prevPosition");
           break;
-        }
         case "rotate": {
           const obj = scene.getObjectByProperty("uuid", action.uuid);
-          if (obj) {
-            obj.rotation.y = action.prevRotationY;
-            obj.updateMatrixWorld();
-          }
+          if (obj) obj.rotation.y = action.prevRotationY;
+          placeBricks([action, ...action.reseated], "prevPosition");
           break;
         }
         case "color":
@@ -96,18 +101,15 @@ const useUndoRedo = ({ scene }: Params) => {
           break;
         case "delete":
           deleteBrick(action.uuid);
+          placeBricks(action.reseated, "nextPosition");
           break;
-        case "move": {
-          const obj = scene.getObjectByProperty("uuid", action.uuid);
-          if (obj) obj.position.set(...action.nextPosition);
+        case "move":
+          placeBricks([action, ...action.reseated], "nextPosition");
           break;
-        }
         case "rotate": {
           const obj = scene.getObjectByProperty("uuid", action.uuid);
-          if (obj) {
-            obj.rotation.y = action.nextRotationY;
-            obj.updateMatrixWorld();
-          }
+          if (obj) obj.rotation.y = action.nextRotationY;
+          placeBricks([action, ...action.reseated], "nextPosition");
           break;
         }
         case "color":
